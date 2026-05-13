@@ -77,10 +77,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "AI-powered command center for monitoring the District Mineral Foundation (DMF) fund across mining-affected districts of Odisha." },
       { name: "author", content: "Government of Odisha" },
       { property: "og:title", content: "DMF Command Center — Govt. of Odisha" },
-      { property: "og:description", content: "AI-powered DMF fund monitoring & impact dashboard." },
+      { property: "og:description", content: "AI-powered command center for monitoring the District Mineral Foundation (DMF) fund across mining-affected districts of Odisha." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "DMF Command Center — Govt. of Odisha" },
+      { name: "twitter:description", content: "AI-powered command center for monitoring the District Mineral Foundation (DMF) fund across mining-affected districts of Odisha." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f963a315-60ad-4f50-b2a3-7a609c9689cb/id-preview-2409713d--b618e5c0-be63-4afb-b1d8-ba9e93e0b5eb.lovable.app-1778657839285.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f963a315-60ad-4f50-b2a3-7a609c9689cb/id-preview-2409713d--b618e5c0-be63-4afb-b1d8-ba9e93e0b5eb.lovable.app-1778657839285.png" },
     ],
     links: [
       {
