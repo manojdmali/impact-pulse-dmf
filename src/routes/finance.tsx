@@ -18,8 +18,7 @@ const ledger = [
   { date: "26 Feb 2025", ref: "DMF/INT/24-0042", desc: "Interest accrued · Treasury", debit: "—", credit: "₹3.92 Cr", bal: "₹2,130 Cr" },
 ];
 
-export default function Finance() { return <FinancePage />; }
-function FinancePage() {
+function Finance() {
   const tooltipStyle = { background: "oklch(0.18 0.025 250)", border: "1px solid oklch(1 0 0 / 12%)", borderRadius: 6, fontSize: 11, fontFamily: "var(--font-mono)", color: "oklch(0.96 0.01 240)" };
   return (
     <div className="p-6 max-w-[1600px] mx-auto space-y-6">
