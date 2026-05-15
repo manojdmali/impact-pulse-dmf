@@ -4,6 +4,7 @@ import {
   LayoutDashboard, Wallet, FolderKanban, GanttChartSquare, Map as MapIcon,
   HeartPulse, ShieldCheck, Sparkles, Search, Bell, ChevronRight, Activity,
   Sun, Moon, FileBarChart, MessageSquare, Mic, ArrowRight, Bot,
+  MapPinned, Calendar, Layers, Filter, Share2, Download,
 } from "lucide-react";
 
 const nav = [
@@ -34,6 +35,15 @@ const quickPrompts = [
   "Forecast next quarter inflow",
 ];
 
+const ODISHA_DISTRICTS = [
+  "Keonjhar", "Sundargarh", "Jharsuguda", "Angul", "Jajpur", "Mayurbhanj",
+  "Koraput", "Kalahandi", "Rayagada", "Dhenkanal", "Sambalpur", "Deogarh",
+  "Balangir", "Boudh", "Cuttack", "Khordha",
+];
+const FY_OPTIONS = ["FY 2024-25", "FY 2023-24", "FY 2022-23", "FY 2021-22"];
+const SECTOR_OPTIONS = ["All Sectors", "Drinking Water", "Healthcare", "Education", "Roads & Infra", "Skill Dev", "Sanitation", "Livelihood"];
+const STATUS_OPTIONS = ["All Status", "On Track", "Delayed", "Completed", "Proposal"];
+
 function useTheme() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   useEffect(() => {
@@ -56,6 +66,10 @@ export function AppShell() {
   const navigate = useNavigate();
   const { theme, toggle } = useTheme();
   const [query, setQuery] = useState("");
+  const [district, setDistrict] = useState("Keonjhar");
+  const [fy, setFy] = useState(FY_OPTIONS[0]);
+  const [sector, setSector] = useState(SECTOR_OPTIONS[0]);
+  const [status, setStatus] = useState(STATUS_OPTIONS[0]);
 
   const submitSearch = (q?: string) => {
     const value = (q ?? query).trim();
@@ -146,7 +160,7 @@ export function AppShell() {
               <span className="hidden sm:inline text-border">·</span>
               <span>Steel & Mines Department</span>
               <span className="text-border">·</span>
-              <span className="text-primary font-semibold">DMF · Keonjhar</span>
+              <span className="text-primary font-semibold">DMF · {district}</span>
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
               <span className="hidden md:inline">Helpline 1800-345-6770</span>
@@ -156,7 +170,7 @@ export function AppShell() {
           {/* Row 2 — main header with hero search */}
           <div className="px-6 py-3.5 flex items-center gap-4">
             <div className="hidden md:flex items-center gap-2 text-sm shrink-0">
-              <span className="text-muted-foreground">Keonjhar</span>
+              <span className="text-muted-foreground">{district}</span>
               <ChevronRight className="size-3.5 text-muted-foreground" />
               <span className="font-medium capitalize">
                 {path === "/" ? "Overview" : path === "/ai" ? "AI Search & Reports" : path.replace("/", "")}
@@ -178,6 +192,12 @@ export function AppShell() {
                 />
                 <button type="button" className="size-8 rounded-full grid place-items-center text-muted-foreground hover:text-primary hover:bg-muted transition" title="Voice query">
                   <Mic className="size-4" />
+                </button>
+                <button type="button" onClick={() => navigator.share?.({ title: "DMF AI Search", text: query, url: location.href }).catch(()=>{})} className="hidden sm:grid size-8 rounded-full place-items-center text-muted-foreground hover:text-primary hover:bg-muted transition" title="Share">
+                  <Share2 className="size-4" />
+                </button>
+                <button type="button" onClick={() => submitSearch(query || "Generate full district report")} className="hidden sm:grid size-8 rounded-full place-items-center text-muted-foreground hover:text-primary hover:bg-muted transition" title="Export report">
+                  <Download className="size-4" />
                 </button>
                 <button
                   type="submit"
@@ -219,10 +239,24 @@ export function AppShell() {
             </div>
           </div>
 
-          {/* Row 3 — quick prompts */}
+          {/* Row 3 — Filters bar */}
           <div className="px-6 pb-2.5 flex items-center gap-2 overflow-x-auto">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground shrink-0 inline-flex items-center gap-1">
+              <Filter className="size-3" /> Filters:
+            </span>
+            <FilterSelect icon={MapPinned} value={district} onChange={setDistrict} options={ODISHA_DISTRICTS} label="District" />
+            <FilterSelect icon={Calendar} value={fy} onChange={setFy} options={FY_OPTIONS} label="FY" />
+            <FilterSelect icon={Layers} value={sector} onChange={setSector} options={SECTOR_OPTIONS} label="Sector" />
+            <FilterSelect icon={Activity} value={status} onChange={setStatus} options={STATUS_OPTIONS} label="Status" />
+            <button
+              onClick={() => { setDistrict("Keonjhar"); setFy(FY_OPTIONS[0]); setSector(SECTOR_OPTIONS[0]); setStatus(STATUS_OPTIONS[0]); }}
+              className="shrink-0 text-[10px] font-mono uppercase tracking-wider px-2 py-1 rounded text-muted-foreground hover:text-primary transition"
+            >
+              Reset
+            </button>
+            <span className="mx-2 h-4 w-px bg-border shrink-0" />
             <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground shrink-0">Try:</span>
-            {quickPrompts.map((p) => (
+            {quickPrompts.slice(0, 2).map((p) => (
               <button
                 key={p}
                 onClick={() => submitSearch(p)}
@@ -260,3 +294,26 @@ export function AppShell() {
 }
 
 export { ArrowRight };
+
+function FilterSelect({
+  icon: Icon, value, onChange, options, label,
+}: {
+  icon: typeof MapPinned; value: string; onChange: (v: string) => void; options: readonly string[]; label: string;
+}) {
+  return (
+    <label className="shrink-0 inline-flex items-center gap-1.5 h-7 pl-2 pr-1 rounded-full border border-border bg-background hover:border-primary/40 focus-within:border-primary transition group">
+      <Icon className="size-3 text-primary" />
+      <span className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="bg-transparent outline-none text-[11px] font-medium pr-1 py-1 cursor-pointer max-w-[110px]"
+        title={label}
+      >
+        {options.map((o) => (
+          <option key={o} value={o} className="bg-panel text-foreground">{o}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
