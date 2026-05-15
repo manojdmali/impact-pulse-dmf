@@ -60,66 +60,111 @@ function generateReply(q: string): Msg {
   if (lower.includes("delay")) {
     return {
       role: "assistant",
-      text: "I found 124 delayed projects across 6 blocks. The top concentration is in Champua (38 projects, primarily Roads & Infra). Recommended action: escalate 4 road projects to PIU.",
+      text: "I found **124 delayed projects** across 6 blocks. The top concentration is in **Champua (38)**, primarily Roads & Infra. Recommended: escalate 4 road projects to PIU.",
       meta: {
         kind: "alert", title: "Delayed Projects · Snapshot",
-        rows: [
-          { label: "Champua", value: "38 delayed" },
-          { label: "Joda", value: "26 delayed" },
-          { label: "Banspal", value: "21 delayed" },
-          { label: "Koida", value: "17 delayed" },
+        kpis: [
+          { label: "Total Delayed", value: "124", delta: "-3 WoW" },
+          { label: "Critical (>180d)", value: "27", delta: "+2" },
+          { label: "Avg Slippage", value: "47 d" },
+          { label: "Cost Overrun", value: "₹38.2 Cr" },
         ],
+        chart: { type: "bar", unit: "projects", data: [
+          { label: "Champua", value: 38 }, { label: "Joda", value: 26 },
+          { label: "Banspal", value: 21 }, { label: "Koida", value: 17 },
+          { label: "Barbil", value: 12 }, { label: "Patna", value: 10 },
+        ]},
+        table: { columns: ["Project ID", "Block", "Sector", "Delay (d)", "Status"], rows: [
+          ["KJR-RD-2241", "Champua", "Roads", 187, "Critical"],
+          ["KJR-WS-1908", "Joda", "Water", 142, "Critical"],
+          ["KJR-ED-3304", "Banspal", "Education", 98, "High"],
+          ["KJR-HL-2612", "Koida", "Health", 76, "Med"],
+        ]},
+        reportLink: "/projects",
       },
     };
   }
   if (lower.includes("forecast") || lower.includes("inflow")) {
     return {
       role: "assistant",
-      text: "Projected Q4 royalty inflow is ₹248 Cr (+9.2% YoY) based on the trend from 14 active mining leases. March 2025 alone contributed ₹81.4 Cr.",
+      text: "Projected **Q4 royalty inflow ₹248 Cr (+9.2% YoY)** based on the trend from 14 active mining leases. March 2025 alone contributed ₹81.4 Cr.",
       meta: {
-        kind: "chart", title: "Q4 Forecast",
-        rows: [
-          { label: "Jan", value: "₹67 Cr" },
-          { label: "Feb", value: "₹72 Cr" },
-          { label: "Mar", value: "₹81 Cr" },
-          { label: "Apr (est.)", value: "₹85 Cr" },
+        kind: "chart", title: "Q4 Forecast · Royalty Inflow",
+        kpis: [
+          { label: "Q4 Forecast", value: "₹248 Cr", delta: "+9.2% YoY" },
+          { label: "Confidence", value: "92%" },
+          { label: "Active Leases", value: "14" },
+          { label: "Mar Actual", value: "₹81.4 Cr" },
         ],
+        chart: { type: "area", unit: "₹ Cr", data: [
+          { label: "Oct", value: 58 }, { label: "Nov", value: 64 },
+          { label: "Dec", value: 70 }, { label: "Jan", value: 67 },
+          { label: "Feb", value: 72 }, { label: "Mar", value: 81 },
+          { label: "Apr*", value: 85 },
+        ]},
+        reportLink: "/finance",
       },
     };
   }
   if (lower.includes("report") || lower.includes("utilization") || lower.includes("q4")) {
     return {
       role: "assistant",
-      text: "Drafting the Q4 Fund Utilization Report for Keonjhar. Total receipt ₹4,284.5 Cr · Utilized ₹2,105.2 Cr (49.1%). Click below to download the audit-ready PDF.",
+      text: "Drafted the **Q4 Fund Utilization Report** for Keonjhar. Total receipt **₹4,284.5 Cr** · Utilized **₹2,105.2 Cr (49.1%)**.",
       meta: {
         kind: "report", title: "Q4 Fund Utilization · FY 2024-25",
-        rows: [
-          { label: "Total Receipt", value: "₹4,284.5 Cr" },
-          { label: "Utilized", value: "₹2,105.2 Cr (49.1%)" },
-          { label: "Active Projects", value: "1,474" },
-          { label: "Beneficiaries", value: "24.8 Lakh" },
+        kpis: [
+          { label: "Total Receipt", value: "₹4,284.5 Cr", delta: "+7.8%" },
+          { label: "Utilized", value: "₹2,105.2 Cr", delta: "49.1%" },
+          { label: "Projects", value: "1,474", delta: "+86" },
+          { label: "Beneficiaries", value: "24.8 L", delta: "+1.2 L" },
         ],
+        chart: { type: "bar", unit: "₹ Cr", data: [
+          { label: "Water", value: 412 }, { label: "Health", value: 386 },
+          { label: "Education", value: 348 }, { label: "Roads", value: 298 },
+          { label: "Skill", value: 184 }, { label: "Sanitation", value: 142 },
+        ]},
+        table: { columns: ["Sector", "Allocated", "Released", "Utilized", "% Util."], rows: [
+          ["Drinking Water", "₹680 Cr", "₹540 Cr", "₹412 Cr", "60.6%"],
+          ["Healthcare", "₹620 Cr", "₹495 Cr", "₹386 Cr", "62.3%"],
+          ["Education", "₹580 Cr", "₹460 Cr", "₹348 Cr", "60.0%"],
+          ["Roads & Infra", "₹540 Cr", "₹390 Cr", "₹298 Cr", "55.2%"],
+        ]},
+        reportLink: "/finance",
       },
     };
   }
   if (lower.includes("block") || lower.includes("beneficiary")) {
     return {
       role: "assistant",
-      text: "Across 6 active blocks, total reach is 24.8 lakh beneficiaries. Barbil leads with 1.98 L (₹510 Cr deployed), followed by Joda 1.84 L.",
+      text: "Across 6 active blocks, **total reach is 24.8 lakh beneficiaries**. **Barbil leads with 1.98 L** (₹510 Cr deployed).",
       meta: {
         kind: "chart", title: "Block-wise Beneficiary Reach",
-        rows: [
-          { label: "Barbil", value: "1.98 L" },
-          { label: "Joda", value: "1.84 L" },
-          { label: "Champua", value: "1.56 L" },
-          { label: "Banspal", value: "1.12 L" },
+        kpis: [
+          { label: "Total Reach", value: "24.8 L" },
+          { label: "Top Block", value: "Barbil" },
+          { label: "Avg / Block", value: "1.42 L" },
+          { label: "Coverage", value: "78%" },
         ],
+        chart: { type: "bar", unit: "Lakh", data: [
+          { label: "Barbil", value: 1.98 }, { label: "Joda", value: 1.84 },
+          { label: "Champua", value: 1.56 }, { label: "Banspal", value: 1.12 },
+          { label: "Koida", value: 0.94 }, { label: "Patna", value: 0.78 },
+        ]},
+        reportLink: "/impact",
       },
     };
   }
   return {
     role: "assistant",
-    text: `Here's what I found for "${q}". I scanned 1,474 active projects and 13 blocks. Ask me to generate a specific report, surface anomalies, or compare sectors and I'll produce a downloadable brief.`,
+    text: `Here's what I found for **"${q}"**. I scanned 1,474 active projects and 13 blocks. Ask me to generate a specific report, surface anomalies, or compare sectors.`,
+    meta: {
+      kind: "chart", title: "District Snapshot",
+      kpis: [
+        { label: "Projects", value: "1,474" }, { label: "Blocks", value: "13" },
+        { label: "Funds", value: "₹4,284 Cr" }, { label: "Beneficiaries", value: "24.8 L" },
+      ],
+      reportLink: "/",
+    },
   };
 }
 
