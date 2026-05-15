@@ -25,12 +25,12 @@ export const Route = createFileRoute("/")({
 });
 
 const tooltipStyle = {
-  background: "oklch(0.18 0.025 250)",
-  border: "1px solid oklch(1 0 0 / 12%)",
+  background: "var(--popover)",
+  border: "1px solid var(--border)",
   borderRadius: 6,
   fontSize: 11,
   fontFamily: "var(--font-mono)",
-  color: "oklch(0.96 0.01 240)",
+  color: "var(--popover-foreground)",
   padding: "6px 10px",
 };
 
