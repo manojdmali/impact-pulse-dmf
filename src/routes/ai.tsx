@@ -3,7 +3,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Sparkles, Send, FileBarChart, FileText, Download, BarChart3,
   TrendingUp, AlertTriangle, MapPin, Mic, Paperclip, Bot, User2, Wand2,
+  Share2, ExternalLink, Loader2, Copy, Printer,
 } from "lucide-react";
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
+  AreaChart, Area,
+} from "recharts";
 
 type SearchSchema = { q?: string };
 
@@ -23,7 +28,15 @@ export const Route = createFileRoute("/ai")({
 type Msg = {
   role: "user" | "assistant";
   text: string;
-  meta?: { kind: "report" | "chart" | "alert"; title?: string; rows?: { label: string; value: string }[] };
+  meta?: {
+    kind: "report" | "chart" | "alert";
+    title?: string;
+    rows?: { label: string; value: string }[];
+    chart?: { type: "bar" | "area"; data: { label: string; value: number }[]; unit?: string };
+    table?: { columns: string[]; rows: (string | number)[][] };
+    kpis?: { label: string; value: string; delta?: string }[];
+    reportLink?: string;
+  };
 };
 
 const suggestions = [
