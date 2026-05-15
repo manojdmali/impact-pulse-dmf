@@ -177,16 +177,19 @@ function AiAssistant() {
     },
   ]);
   const [input, setInput] = useState("");
+  const [thinking, setThinking] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   const send = (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
-    if (!text) return;
+    if (!text || thinking) return;
     setInput("");
     setMessages((m) => [...m, { role: "user", text }]);
+    setThinking(true);
     setTimeout(() => {
       setMessages((m) => [...m, generateReply(text)]);
-    }, 450);
+      setThinking(false);
+    }, 1400);
   };
 
   // process incoming ?q= from header search
@@ -197,7 +200,23 @@ function AiAssistant() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, thinking]);
+
+  const exportChat = () => {
+    const text = messages.map((m) => `[${m.role.toUpperCase()}]\n${m.text}\n`).join("\n");
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `dmf-ai-chat-${Date.now()}.txt`;
+    a.click(); URL.revokeObjectURL(url);
+  };
+  const shareChat = async () => {
+    const text = messages.map((m) => `${m.role}: ${m.text}`).join("\n\n");
+    try {
+      if (navigator.share) await navigator.share({ title: "DMF AI Chat", text });
+      else await navigator.clipboard.writeText(text);
+    } catch {}
+  };
 
   const headerHelpers = useMemo(() => suggestions.slice(0, 3), []);
 
@@ -244,7 +263,7 @@ function AiAssistant() {
       <section className="col-span-12 lg:col-span-9">
         <div className="panel flex flex-col h-[calc(100vh-14rem)] min-h-[600px]">
           {/* Chat header */}
-          <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-3">
               <div className="size-10 rounded-full grid place-items-center shrink-0"
                 style={{ background: "var(--gradient-cyber)" }}>
@@ -258,9 +277,18 @@ function AiAssistant() {
                 </p>
               </div>
             </div>
-            <button className="text-[11px] font-medium px-3 py-1.5 rounded-md border border-border hover:bg-muted transition inline-flex items-center gap-1.5">
-              <Download className="size-3.5" /> Export Chat
-            </button>
+            <div className="flex items-center gap-2">
+              <button onClick={shareChat} className="text-[11px] font-medium px-3 py-1.5 rounded-md border border-border hover:border-primary/40 hover:text-primary transition inline-flex items-center gap-1.5">
+                <Share2 className="size-3.5" /> Share
+              </button>
+              <button onClick={() => window.print()} className="text-[11px] font-medium px-3 py-1.5 rounded-md border border-border hover:border-primary/40 hover:text-primary transition inline-flex items-center gap-1.5">
+                <Printer className="size-3.5" /> Print
+              </button>
+              <button onClick={exportChat} className="text-[11px] font-semibold px-3 py-1.5 rounded-md text-primary-foreground inline-flex items-center gap-1.5"
+                style={{ background: "var(--gradient-cyber)" }}>
+                <Download className="size-3.5" /> Export
+              </button>
+            </div>
           </div>
 
           {/* Messages */}
@@ -273,44 +301,22 @@ function AiAssistant() {
                   style={m.role === "assistant" ? { background: "var(--gradient-cyber)" } : undefined}>
                   {m.role === "user" ? <User2 className="size-4" /> : <Bot className="size-4 text-primary-foreground" />}
                 </div>
-                <div className={`max-w-[78%] ${m.role === "user" ? "items-end" : ""}`}>
+                <div className={`max-w-[82%] flex-1 ${m.role === "user" ? "items-end" : ""}`}>
                   <div className={`p-3.5 rounded-xl ${
                     m.role === "user"
                       ? "bg-primary text-primary-foreground rounded-tr-sm"
                       : "bg-muted/60 border border-border rounded-tl-sm"
                   }`}>
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{m.text}</p>
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap" dangerouslySetInnerHTML={{ __html: formatBold(m.text) }} />
                   </div>
 
                   {m.meta && (
-                    <div className="mt-2 panel p-3.5">
-                      <div className="flex items-center justify-between mb-2.5">
-                        <div className="flex items-center gap-2">
-                          {m.meta.kind === "report" && <FileText className="size-3.5 text-primary" />}
-                          {m.meta.kind === "chart" && <BarChart3 className="size-3.5 text-primary" />}
-                          {m.meta.kind === "alert" && <AlertTriangle className="size-3.5 text-warning" />}
-                          <p className="text-[10px] font-mono tracking-widest uppercase text-muted-foreground">{m.meta.title}</p>
-                        </div>
-                        {m.meta.kind === "report" && (
-                          <button className="text-[10px] font-semibold px-2 py-1 rounded text-primary-foreground inline-flex items-center gap-1"
-                            style={{ background: "var(--gradient-cyber)" }}>
-                            <Download className="size-3" /> PDF
-                          </button>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {m.meta.rows?.map((r) => (
-                          <div key={r.label} className="bg-background/60 border border-border rounded-md px-2.5 py-2">
-                            <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{r.label}</p>
-                            <p className="text-sm font-semibold mt-0.5">{r.value}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                    <ResponseCard meta={m.meta} />
                   )}
                 </div>
               </div>
             ))}
+            {thinking && <ThinkingBubble />}
             <div ref={endRef} />
           </div>
 
@@ -338,15 +344,21 @@ function AiAssistant() {
 
           {/* Composer */}
           <div className="p-4 border-t border-border bg-panel-2/50">
+            {thinking && <div className="mb-2 h-0.5 rounded-full bg-muted shimmer-bar" />}
             <form
               onSubmit={(e) => { e.preventDefault(); send(); }}
-              className="flex items-center gap-2 h-12 pl-4 pr-2 rounded-full bg-background border border-border focus-within:border-primary focus-within:shadow-[var(--shadow-glow)] transition"
+              className={`flex items-center gap-2 h-12 pl-4 pr-2 rounded-full bg-background border transition ${
+                thinking ? "border-primary/60 shadow-[var(--shadow-glow)]" : "border-border focus-within:border-primary focus-within:shadow-[var(--shadow-glow)]"
+              }`}
             >
-              <Sparkles className="size-4 text-accent shrink-0" />
+              {thinking
+                ? <Loader2 className="size-4 text-primary shrink-0 spin-slow" />
+                : <Sparkles className="size-4 text-accent shrink-0" />}
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask anything about DMF — funds, projects, blocks, audits…"
+                placeholder={thinking ? "AI is generating your response…" : "Ask anything about DMF — funds, projects, blocks, audits…"}
+                disabled={thinking}
                 className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground/70"
               />
               <button type="button" className="size-8 rounded-full grid place-items-center text-muted-foreground hover:text-primary hover:bg-muted transition" title="Attach">
@@ -357,10 +369,11 @@ function AiAssistant() {
               </button>
               <button
                 type="submit"
-                className="h-9 px-4 rounded-full text-xs font-semibold text-primary-foreground inline-flex items-center gap-1.5 hover:opacity-95 transition"
+                disabled={thinking}
+                className="h-9 px-4 rounded-full text-xs font-semibold text-primary-foreground inline-flex items-center gap-1.5 hover:opacity-95 transition disabled:opacity-60 disabled:cursor-not-allowed"
                 style={{ background: "var(--gradient-cyber)" }}
               >
-                <Send className="size-3.5" /> Send
+                {thinking ? <><Loader2 className="size-3.5 spin-slow" /> Thinking</> : <><Send className="size-3.5" /> Send</>}
               </button>
             </form>
             <p className="text-[10px] font-mono text-muted-foreground mt-2 px-2 tracking-wider">
