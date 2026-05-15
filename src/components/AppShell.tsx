@@ -1,11 +1,14 @@
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useRouterState, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Wallet, FolderKanban, GanttChartSquare, Map as MapIcon,
   HeartPulse, ShieldCheck, Sparkles, Search, Bell, ChevronRight, Activity,
+  Sun, Moon, FileBarChart, MessageSquare, Mic, ArrowRight, Bot,
 } from "lucide-react";
 
 const nav = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
+  { to: "/ai", label: "AI Search & Reports", icon: Bot, highlight: true },
   { to: "/projects", label: "Projects", icon: FolderKanban },
   { to: "/finance", label: "Finance", icon: Wallet },
   { to: "/schedule", label: "Schedule", icon: GanttChartSquare },
@@ -20,33 +23,65 @@ const tickers = [
   "DELAYED 124 (-3 WoW)",
   "BENEFICIARIES 24.8 L",
   "AUDIT CLEAR 94.2%",
-  "CHAMPUA BLOCK ALERT",
-  "GROUNDWATER -38% KOIDA W-12",
+  "GROUNDWATER ALERT · KOIDA W-12",
   "Q4 FORECAST +9.2% YoY",
 ];
 
+const quickPrompts = [
+  "Generate Q4 fund utilization report",
+  "Show delayed projects in Champua block",
+  "Compare beneficiary reach across 6 blocks",
+  "Forecast next quarter inflow",
+];
+
+function useTheme() {
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  useEffect(() => {
+    const saved = (typeof window !== "undefined" && localStorage.getItem("dmf-theme")) as "light" | "dark" | null;
+    const initial = saved ?? "light";
+    setTheme(initial);
+    document.documentElement.classList.toggle("dark", initial === "dark");
+  }, []);
+  const toggle = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.classList.toggle("dark", next === "dark");
+    try { localStorage.setItem("dmf-theme", next); } catch {}
+  };
+  return { theme, toggle };
+}
+
 export function AppShell() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  return (
-    <div className="min-h-screen flex w-full grid-bg">
-      {/* Sidebar */}
-      <aside className="w-64 shrink-0 border-r border-border bg-panel/60 backdrop-blur-xl flex flex-col">
-        <div className="px-5 py-5 border-b border-border flex items-center gap-3">
-          <div className="size-9 rounded-md flex items-center justify-center font-display font-bold text-base"
-            style={{ background: "var(--gradient-cyber)", color: "var(--primary-foreground)" }}>
-            ओ
-          </div>
-          <div className="leading-tight">
-            <p className="font-display font-semibold text-sm">DMF Command</p>
-            <p className="text-[10px] font-mono text-muted-foreground tracking-widest">GOVT · ODISHA</p>
-          </div>
-        </div>
+  const navigate = useNavigate();
+  const { theme, toggle } = useTheme();
+  const [query, setQuery] = useState("");
 
-        <div className="px-3 py-3 border-b border-border">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-background/60 border border-border text-xs text-muted-foreground">
-            <Search className="size-3.5" />
-            <span>Search projects, blocks…</span>
-            <span className="ml-auto font-mono text-[10px] px-1.5 py-0.5 rounded bg-muted/70">⌘K</span>
+  const submitSearch = (q?: string) => {
+    const value = (q ?? query).trim();
+    if (!value) { navigate({ to: "/ai" }); return; }
+    navigate({ to: "/ai", search: { q: value } as never });
+  };
+
+  return (
+    <div className="min-h-screen flex w-full">
+      {/* Sidebar */}
+      <aside className="w-64 shrink-0 border-r border-border bg-panel flex flex-col">
+        {/* Brand strip — Odisha Gov */}
+        <div className="px-4 py-3.5 border-b border-border">
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-md flex items-center justify-center font-display font-bold text-lg shadow-sm"
+              style={{ background: "var(--gradient-saffron)", color: "var(--accent-foreground)" }}>
+              ଓ
+            </div>
+            <div className="leading-tight">
+              <p className="font-display font-semibold text-sm">DMF Command</p>
+              <p className="text-[10px] font-mono text-muted-foreground tracking-[0.18em] uppercase">Govt · Odisha</p>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-success pulse-dot" />
+            Live · FY 2024-25
           </div>
         </div>
 
@@ -55,79 +90,155 @@ export function AppShell() {
           {nav.map((item) => {
             const Icon = item.icon;
             const active = path === item.to;
+            const isHighlight = "highlight" in item && item.highlight;
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`group flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors relative ${
+                className={`group flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors relative ${
                   active
-                    ? "bg-primary/10 text-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    ? "bg-primary/10 text-primary font-medium"
+                    : isHighlight
+                      ? "text-foreground hover:bg-accent/15"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
                 }`}
               >
                 {active && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-primary shadow-[0_0_12px_var(--cyber-glow)]" />
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-primary" />
                 )}
-                <Icon className="size-4" />
-                <span className="font-medium">{item.label}</span>
-                {active && <ChevronRight className="size-3.5 ml-auto text-primary" />}
+                <Icon className={`size-4 ${isHighlight && !active ? "text-accent" : ""}`} />
+                <span>{item.label}</span>
+                {isHighlight && !active && (
+                  <span className="ml-auto text-[9px] font-bold font-mono px-1.5 py-0.5 rounded bg-accent/20 text-accent">AI</span>
+                )}
+                {active && <ChevronRight className="size-3.5 ml-auto" />}
               </Link>
             );
           })}
         </nav>
 
-        <div className="m-3 panel-glow p-3">
+        <div className="m-3 panel-glow p-3.5">
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="size-3.5 text-primary" />
-            <p className="text-[10px] font-mono tracking-[0.18em] uppercase text-primary">AI Co-Pilot</p>
+            <p className="text-[10px] font-mono tracking-[0.18em] uppercase text-primary font-semibold">AI Co-Pilot</p>
           </div>
           <p className="text-xs text-foreground/80 leading-relaxed">
-            4 anomalies detected this week. Open the briefing for routing & escalations.
+            4 anomalies detected this week. Open the AI assistant for analysis & report generation.
           </p>
-          <button className="mt-3 w-full text-xs font-medium px-2.5 py-1.5 rounded bg-primary text-primary-foreground hover:opacity-90 transition">
-            Open Briefing
+          <button
+            onClick={() => navigate({ to: "/ai" })}
+            className="mt-3 w-full text-xs font-semibold px-2.5 py-2 rounded-md text-primary-foreground hover:opacity-90 transition inline-flex items-center justify-center gap-1.5"
+            style={{ background: "var(--gradient-cyber)" }}
+          >
+            <MessageSquare className="size-3.5" /> Open Assistant
           </button>
         </div>
       </aside>
 
       {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Header */}
-        <header className="h-14 border-b border-border bg-background/70 backdrop-blur-xl flex items-center justify-between px-6 sticky top-0 z-20">
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-muted-foreground">Keonjhar District</span>
-            <ChevronRight className="size-3.5 text-muted-foreground" />
-            <span className="font-medium capitalize">
-              {path === "/" ? "Overview" : path.replace("/", "")}
-            </span>
+        {/* Top Header */}
+        <header className="border-b border-border bg-panel/80 backdrop-blur-xl sticky top-0 z-30">
+          {/* Row 1 — gov strip */}
+          <div className="h-9 px-6 flex items-center justify-between border-b border-border/60 text-[10px] font-mono tracking-[0.18em] uppercase">
+            <div className="flex items-center gap-3 text-muted-foreground">
+              <span className="hidden sm:inline">Government of Odisha</span>
+              <span className="hidden sm:inline text-border">·</span>
+              <span>Steel & Mines Department</span>
+              <span className="text-border">·</span>
+              <span className="text-primary font-semibold">DMF · Keonjhar</span>
+            </div>
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <span className="hidden md:inline">Helpline 1800-345-6770</span>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-md border border-border bg-panel/60">
-              <span className="size-1.5 rounded-full bg-success pulse-dot" />
-              <span className="text-[10px] font-mono tracking-widest text-muted-foreground">LIVE · FY 2024-25</span>
+
+          {/* Row 2 — main header with hero search */}
+          <div className="px-6 py-3.5 flex items-center gap-4">
+            <div className="hidden md:flex items-center gap-2 text-sm shrink-0">
+              <span className="text-muted-foreground">Keonjhar</span>
+              <ChevronRight className="size-3.5 text-muted-foreground" />
+              <span className="font-medium capitalize">
+                {path === "/" ? "Overview" : path === "/ai" ? "AI Search & Reports" : path.replace("/", "")}
+              </span>
             </div>
-            <button className="size-8 rounded-md border border-border bg-panel/60 grid place-items-center text-muted-foreground hover:text-foreground transition relative">
-              <Bell className="size-3.5" />
-              <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-accent" />
-            </button>
-            <div className="flex items-center gap-2 pl-3 border-l border-border">
-              <div className="size-7 rounded-full grid place-items-center text-[10px] font-bold"
-                style={{ background: "var(--gradient-saffron)" }}>
-                AS
-              </div>
-              <div className="hidden md:block text-xs leading-tight">
-                <p className="font-medium">A. Singh, IAS</p>
-                <p className="text-muted-foreground text-[10px]">District Collector</p>
+
+            {/* Hero AI Search — Google-style pill */}
+            <div className="flex-1 max-w-2xl mx-auto w-full">
+              <form
+                onSubmit={(e) => { e.preventDefault(); submitSearch(); }}
+                className="group relative flex items-center gap-2 h-12 pl-5 pr-2 rounded-full bg-background border border-border hover:border-primary/40 focus-within:border-primary focus-within:shadow-[var(--shadow-glow)] transition-all"
+              >
+                <Sparkles className="size-4 text-accent shrink-0" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Ask AI or generate a report — e.g. 'Q4 fund utilization in Joda'"
+                  className="flex-1 bg-transparent outline-none text-sm placeholder:text-muted-foreground/70"
+                />
+                <button type="button" className="size-8 rounded-full grid place-items-center text-muted-foreground hover:text-primary hover:bg-muted transition" title="Voice query">
+                  <Mic className="size-4" />
+                </button>
+                <button
+                  type="submit"
+                  className="h-9 px-4 rounded-full text-xs font-semibold text-primary-foreground inline-flex items-center gap-1.5 hover:opacity-95 transition shrink-0"
+                  style={{ background: "var(--gradient-cyber)" }}
+                >
+                  <Search className="size-3.5" /> Search
+                </button>
+              </form>
+              <div className="mt-1.5 px-2 flex items-center gap-1.5 text-[10px] font-mono tracking-wider uppercase text-muted-foreground">
+                <span className="text-accent font-semibold">AI Search & Report Generation</span>
+                <span className="text-border">·</span>
+                <span>Powered by ODISHA-LLM v2.1</span>
               </div>
             </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={toggle}
+                className="size-9 rounded-md border border-border bg-panel grid place-items-center text-muted-foreground hover:text-foreground hover:bg-muted transition"
+                title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              >
+                {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+              </button>
+              <button className="size-9 rounded-md border border-border bg-panel grid place-items-center text-muted-foreground hover:text-foreground hover:bg-muted transition relative">
+                <Bell className="size-4" />
+                <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-accent" />
+              </button>
+              <div className="hidden lg:flex items-center gap-2 pl-3 ml-1 border-l border-border">
+                <div className="size-8 rounded-full grid place-items-center text-[11px] font-bold text-primary-foreground"
+                  style={{ background: "var(--gradient-cyber)" }}>
+                  AS
+                </div>
+                <div className="text-xs leading-tight">
+                  <p className="font-semibold">A. Singh, IAS</p>
+                  <p className="text-muted-foreground text-[10px]">District Collector</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 3 — quick prompts */}
+          <div className="px-6 pb-2.5 flex items-center gap-2 overflow-x-auto">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground shrink-0">Try:</span>
+            {quickPrompts.map((p) => (
+              <button
+                key={p}
+                onClick={() => submitSearch(p)}
+                className="shrink-0 text-[11px] px-2.5 py-1 rounded-full border border-border bg-background hover:border-primary/40 hover:text-primary text-muted-foreground transition inline-flex items-center gap-1.5"
+              >
+                <FileBarChart className="size-3" /> {p}
+              </button>
+            ))}
           </div>
         </header>
 
         {/* Ticker */}
-        <div className="h-7 border-b border-border bg-panel/40 overflow-hidden flex items-center">
-          <div className="px-3 h-full flex items-center gap-2 border-r border-border bg-primary/10">
+        <div className="h-7 border-b border-border bg-panel-2 overflow-hidden flex items-center">
+          <div className="px-3 h-full flex items-center gap-2 border-r border-border bg-primary/8">
             <Activity className="size-3 text-primary" />
-            <span className="text-[10px] font-mono tracking-widest text-primary">SIGNAL</span>
+            <span className="text-[10px] font-mono tracking-widest text-primary font-semibold">SIGNAL</span>
           </div>
           <div className="flex-1 overflow-hidden whitespace-nowrap">
             <div className="inline-flex gap-8 ticker-anim text-[10px] font-mono tracking-widest text-muted-foreground">
@@ -147,3 +258,5 @@ export function AppShell() {
     </div>
   );
 }
+
+export { ArrowRight };
