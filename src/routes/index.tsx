@@ -1,16 +1,16 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import {
   Banknote, TrendingUp, FolderKanban, Users, AlertTriangle, Sparkles,
-  ArrowUpRight, Radio, Zap,
+  ArrowUpRight, Zap, CheckCircle2, Rocket, MessageSquareWarning, IndianRupee, Activity, LineChart as LineChartIcon,
 } from "lucide-react";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { PanelHeader } from "@/components/dashboard/PanelHeader";
 import {
-  fundTrend, sectorAllocation, projectStatus, projects, blocks, insights,
+  fundTrend, sectorAllocation, projectStatus, projects, blocks, highlights,
 } from "@/lib/dmf-data";
 import districtMap from "@/assets/district-map.jpg";
 
@@ -43,6 +43,23 @@ function statusBadge(s: string) {
   };
   return map[s] ?? "bg-muted/40 text-muted-foreground";
 }
+
+const toneMap: Record<string, { bg: string; text: string; ring: string; metric: string }> = {
+  danger:  { bg: "bg-danger/15",  text: "text-danger",  ring: "hover:border-danger/50",  metric: "text-danger" },
+  warning: { bg: "bg-warning/15", text: "text-warning", ring: "hover:border-warning/50", metric: "text-warning" },
+  success: { bg: "bg-success/15", text: "text-success", ring: "hover:border-success/50", metric: "text-success" },
+  primary: { bg: "bg-primary/15", text: "text-primary", ring: "hover:border-primary/50", metric: "text-primary" },
+  accent:  { bg: "bg-accent/20",  text: "text-accent-foreground", ring: "hover:border-accent/60", metric: "text-foreground" },
+};
+
+const iconMap = {
+  cost: IndianRupee,
+  complete: CheckCircle2,
+  started: Rocket,
+  grievance: MessageSquareWarning,
+  anomaly: AlertTriangle,
+  forecast: LineChartIcon,
+} as const;
 
 function Overview() {
   return (
@@ -178,38 +195,58 @@ function Overview() {
           </div>
         </div>
 
-        {/* AI Insights */}
+        {/* AI Insights — clickable highlights */}
         <div className="col-span-12 xl:col-span-5 panel-glow relative overflow-hidden">
           <div className="absolute -top-20 -right-20 size-64 rounded-full opacity-30 blur-3xl"
             style={{ background: "var(--gradient-cyber)" }} />
           <PanelHeader
             kicker="AI Co-Pilot"
-            title="Live Anomalies & Recommendations"
+            title="Priority Highlights"
             right={
-              <div className="flex items-center gap-1.5 text-[10px] font-mono text-primary">
-                <Sparkles className="size-3" /> ODISHA-LLM v2.1
-              </div>
+              <Link
+                to="/ai"
+                className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-primary hover:text-primary/80 transition"
+              >
+                <Sparkles className="size-3" /> Ask AI
+              </Link>
             }
           />
-          <div className="p-4 space-y-2.5 relative">
-            {insights.map((it, i) => (
-              <div key={i} className="flex gap-3 p-3 rounded-md border border-border bg-background/40 hover:border-primary/40 transition group">
-                <div className={`size-7 shrink-0 rounded-md grid place-items-center ${
-                  it.level === "high" ? "bg-danger/15 text-danger" :
-                  it.level === "med" ? "bg-warning/15 text-warning" :
-                  "bg-primary/15 text-primary"
-                }`}>
-                  {it.level === "high" ? <AlertTriangle className="size-3.5" /> :
-                   it.level === "med" ? <Radio className="size-3.5" /> :
-                   <Sparkles className="size-3.5" />}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-mono tracking-widest uppercase text-muted-foreground mb-0.5">{it.tag}</p>
-                  <p className="text-xs leading-relaxed text-foreground/90">{it.text}</p>
-                </div>
-                <ArrowUpRight className="size-4 text-muted-foreground group-hover:text-primary transition shrink-0" />
-              </div>
-            ))}
+          <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 relative">
+            {highlights.map((h) => {
+              const tone = toneMap[h.tone];
+              const Icon = iconMap[h.icon];
+              return (
+                <Link
+                  key={h.id}
+                  to={h.to as never}
+                  search={(h.search ?? {}) as never}
+                  className={`group text-left flex flex-col gap-2 p-3 rounded-md border border-border bg-background/50 transition ${tone.ring} hover:bg-background/80 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <div className={`size-7 shrink-0 rounded-md grid place-items-center ${tone.bg} ${tone.text}`}>
+                      <Icon className="size-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[9px] font-mono tracking-[0.18em] uppercase text-muted-foreground truncate">{h.tag}</p>
+                      <p className="text-xs font-medium text-foreground/95 leading-snug mt-0.5 line-clamp-2">{h.title}</p>
+                    </div>
+                    <ArrowUpRight className="size-3.5 text-muted-foreground group-hover:text-primary transition shrink-0" />
+                  </div>
+                  <div className="flex items-end justify-between gap-2 mt-auto pl-9">
+                    <p className="text-[10px] font-mono text-muted-foreground truncate">{h.sub}</p>
+                    <span className={`font-display text-sm font-semibold ${tone.metric} shrink-0`}>{h.metric}</span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+          <div className="px-4 pb-4 pt-1 flex items-center justify-between">
+            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground inline-flex items-center gap-1.5">
+              <Activity className="size-3 text-primary" /> Auto-ranked by ODISHA-LLM v2.1
+            </p>
+            <Link to="/ai" className="text-[10px] font-mono uppercase tracking-widest text-primary hover:underline">
+              View all →
+            </Link>
           </div>
         </div>
 
