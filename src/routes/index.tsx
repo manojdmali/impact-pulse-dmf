@@ -250,50 +250,8 @@ function Overview() {
           </div>
         </div>
 
-        {/* Geo map */}
-        <div className="col-span-12 xl:col-span-7 panel overflow-hidden">
-          <PanelHeader
-            kicker="Geo-Spatial"
-            title="Mining-Affected Zones · Live Project Density"
-            right={
-              <div className="flex items-center gap-3 text-[10px] font-mono uppercase tracking-widest">
-                <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-accent shadow-[0_0_8px_var(--saffron)]" /> Direct (0-5km)</span>
-                <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary shadow-[0_0_8px_var(--cyber-glow)]" /> Buffer (5-10km)</span>
-              </div>
-            }
-          />
-          <div className="relative h-[360px] grid-bg">
-            <img
-              src={districtMap}
-              alt="Keonjhar district mining-affected zones"
-              loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover opacity-60 mix-blend-screen"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent pointer-events-none" />
-            {[
-              { x: "32%", y: "38%", label: "Joda", val: "₹482 Cr" },
-              { x: "58%", y: "30%", label: "Barbil", val: "₹510 Cr" },
-              { x: "44%", y: "58%", label: "Champua", val: "₹392 Cr" },
-              { x: "68%", y: "62%", label: "Banspal", val: "₹268 Cr" },
-              { x: "26%", y: "70%", label: "Koida", val: "₹224 Cr" },
-            ].map((p, i) => (
-              <div key={i} className="absolute -translate-x-1/2 -translate-y-1/2 group" style={{ left: p.x, top: p.y }}>
-                <div className="size-3 rounded-full bg-primary pulse-dot" style={{ boxShadow: "0 0 0 4px oklch(0.82 0.16 200 / 15%)" }} />
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 whitespace-nowrap px-2 py-0.5 rounded bg-background/90 border border-border text-[10px] font-mono opacity-0 group-hover:opacity-100 transition">
-                  <span className="text-foreground">{p.label}</span> · <span className="text-primary">{p.val}</span>
-                </div>
-              </div>
-            ))}
-            <div className="absolute bottom-4 left-4 right-4 grid grid-cols-3 md:grid-cols-6 gap-2">
-              {blocks.map((b) => (
-                <div key={b.name} className="px-2.5 py-2 rounded-md bg-background/70 backdrop-blur border border-border">
-                  <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground truncate">{b.name}</p>
-                  <p className="text-xs font-semibold mt-0.5">₹{b.fund} <span className="text-[10px] text-muted-foreground font-mono">Cr</span></p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        {/* Geo map — enhanced */}
+        <GeoPanel />
 
         {/* Block performance */}
         <div className="col-span-12 xl:col-span-5 panel">
