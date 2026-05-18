@@ -53,3 +53,83 @@ export const insights = [
   { tag: "COMPLIANCE", level: "low", text: "94% of FY24 utilization certificates submitted. 6 contractors pending — auto-reminders dispatched." },
   { tag: "FORECAST", level: "med", text: "Projected Q4 inflow ₹248 Cr (+9.2% YoY) based on royalty trend from 14 active leases." },
 ];
+
+export type HighlightTone = "danger" | "warning" | "success" | "primary" | "accent";
+
+export const highlights: Array<{
+  id: string;
+  tag: string;
+  title: string;
+  metric: string;
+  sub: string;
+  tone: HighlightTone;
+  icon: "cost" | "complete" | "started" | "grievance" | "anomaly" | "forecast";
+  to: string;
+  search?: Record<string, string>;
+}> = [
+  {
+    id: "hl-cost-high",
+    tag: "HIGH-COST · STARTED",
+    title: "Keonjhar–Rimuli Road Expansion",
+    metric: "₹38.4 Cr",
+    sub: "Champua · Roads · started this quarter",
+    tone: "accent",
+    icon: "cost",
+    to: "/projects",
+    search: { id: "DMF/24/RD/042" },
+  },
+  {
+    id: "hl-recent-complete",
+    tag: "RECENTLY COMPLETED",
+    title: "Solar Electrification of 42 Schools",
+    metric: "100%",
+    sub: "Banspal · ₹6.2 Cr · handover on 12 May",
+    tone: "success",
+    icon: "complete",
+    to: "/projects",
+    search: { status: "Completed" },
+  },
+  {
+    id: "hl-grievance",
+    tag: "HIGH PRIORITY · GRIEVANCE",
+    title: "Water supply disruption · Koida GP",
+    metric: "27 open",
+    sub: "+9 in last 48h · SLA breach risk",
+    tone: "danger",
+    icon: "grievance",
+    to: "/compliance",
+    search: { type: "grievance" },
+  },
+  {
+    id: "hl-anomaly",
+    tag: "ANOMALY · DELAY CLUSTER",
+    title: "Champua road projects",
+    metric: "4 projects",
+    sub: "Breached 30-day delay threshold",
+    tone: "warning",
+    icon: "anomaly",
+    to: "/projects",
+    search: { block: "Champua", status: "Delayed" },
+  },
+  {
+    id: "hl-started",
+    tag: "NEWLY SANCTIONED",
+    title: "Tribal Skill Centre & Livelihood Hub",
+    metric: "₹9.8 Cr",
+    sub: "Harichandanpur · admin approval granted",
+    tone: "primary",
+    icon: "started",
+    to: "/projects",
+    search: { id: "DMF/24/LV/318" },
+  },
+  {
+    id: "hl-forecast",
+    tag: "REVENUE FORECAST",
+    title: "Q4 royalty inflow projection",
+    metric: "₹248 Cr",
+    sub: "+9.2% YoY · 14 active leases",
+    tone: "primary",
+    icon: "forecast",
+    to: "/finance",
+  },
+];
