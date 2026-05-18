@@ -234,3 +234,14 @@
 
 @keyframes spin-slow { to { transform: rotate(360deg); } }
 @utility spin-slow { animation: spin-slow 1s linear infinite; }
+
+@keyframes radar-sweep {
+  to { transform: rotate(360deg); }
+}
+@utility radar-sweep { animation: radar-sweep 6s linear infinite; transform-origin: center; }
+
+@keyframes ring-expand {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@utility ring-expand { animation: ring-expand 2.6s ease-out infinite; transform-origin: center; }
