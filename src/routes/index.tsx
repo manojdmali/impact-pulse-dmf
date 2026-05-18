@@ -218,8 +218,8 @@ function Overview() {
               return (
                 <Link
                   key={h.id}
-                  to={h.to}
-                  search={h.search as never}
+                  to={h.to as never}
+                  search={(h.search ?? {}) as never}
                   className={`group text-left flex flex-col gap-2 p-3 rounded-md border border-border bg-background/50 transition ${tone.ring} hover:bg-background/80 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}
                 >
                   <div className="flex items-start gap-2.5">
