@@ -6,6 +6,7 @@ import {
 import {
   Banknote, TrendingUp, FolderKanban, Users, AlertTriangle, Sparkles,
   ArrowUpRight, Zap, CheckCircle2, Rocket, MessageSquareWarning, IndianRupee, Activity, LineChart as LineChartIcon,
+  MapPin, Layers, Maximize2, Crosshair, Radio,
 } from "lucide-react";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { PanelHeader } from "@/components/dashboard/PanelHeader";
@@ -60,6 +61,210 @@ const iconMap = {
   anomaly: AlertTriangle,
   forecast: LineChartIcon,
 } as const;
+
+// ---------- Geo-Spatial Panel ----------
+type Hotspot = {
+  x: number; y: number; label: string; fund: number; projects: number;
+  beneficiaries: string; severity: "critical" | "high" | "moderate";
+  buffer: "direct" | "buffer";
+};
+
+const hotspots: Hotspot[] = [
+  { x: 32, y: 38, label: "Joda",            fund: 482, projects: 142, beneficiaries: "1.84 L", severity: "high",     buffer: "direct" },
+  { x: 58, y: 30, label: "Barbil",          fund: 510, projects: 154, beneficiaries: "1.98 L", severity: "critical", buffer: "direct" },
+  { x: 44, y: 58, label: "Champua",         fund: 392, projects: 128, beneficiaries: "1.56 L", severity: "high",     buffer: "buffer" },
+  { x: 68, y: 62, label: "Banspal",         fund: 268, projects: 96,  beneficiaries: "1.12 L", severity: "moderate", buffer: "buffer" },
+  { x: 26, y: 70, label: "Koida",           fund: 224, projects: 87,  beneficiaries: "0.98 L", severity: "moderate", buffer: "direct" },
+  { x: 78, y: 42, label: "Harichandanpur",  fund: 196, projects: 73,  beneficiaries: "0.78 L", severity: "moderate", buffer: "buffer" },
+];
+
+const severityColor: Record<Hotspot["severity"], string> = {
+  critical: "var(--danger)",
+  high: "var(--saffron)",
+  moderate: "var(--cyber)",
+};
+
+function GeoPanel() {
+  return (
+    <div className="col-span-12 xl:col-span-7 panel overflow-hidden">
+      <PanelHeader
+        kicker="Geo-Spatial"
+        title="Mining-Affected Zones · Live Project Density"
+        right={
+          <div className="flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-1 p-0.5 rounded-md border border-border bg-background/60 text-[9px] font-mono uppercase tracking-widest">
+              <span className="px-2 py-1 rounded bg-primary text-primary-foreground">Density</span>
+              <span className="px-2 py-1 text-muted-foreground hover:text-foreground cursor-pointer">Severity</span>
+              <span className="px-2 py-1 text-muted-foreground hover:text-foreground cursor-pointer">Inflow</span>
+            </div>
+            <button className="size-7 grid place-items-center rounded border border-border bg-background/60 text-muted-foreground hover:text-primary transition" aria-label="Layers">
+              <Layers className="size-3.5" />
+            </button>
+            <Link to="/map" className="size-7 grid place-items-center rounded border border-border bg-background/60 text-muted-foreground hover:text-primary transition" aria-label="Expand">
+              <Maximize2 className="size-3.5" />
+            </Link>
+          </div>
+        }
+      />
+      <div className="relative h-[420px] grid-bg overflow-hidden">
+        {/* Base map */}
+        <img
+          src={districtMap}
+          alt="Keonjhar district mining-affected zones"
+          loading="lazy"
+          className="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-screen"
+        />
+
+        {/* Heat blobs */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" viewBox="0 0 100 100">
+          <defs>
+            <radialGradient id="heat-crit">
+              <stop offset="0%" stopColor="oklch(0.66 0.22 28)" stopOpacity="0.55" />
+              <stop offset="100%" stopColor="oklch(0.66 0.22 28)" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="heat-high">
+              <stop offset="0%" stopColor="oklch(0.78 0.18 60)" stopOpacity="0.5" />
+              <stop offset="100%" stopColor="oklch(0.78 0.18 60)" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="heat-mod">
+              <stop offset="0%" stopColor="oklch(0.82 0.16 200)" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="oklch(0.82 0.16 200)" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          {hotspots.map((h, i) => (
+            <circle
+              key={i} cx={h.x} cy={h.y}
+              r={h.severity === "critical" ? 14 : h.severity === "high" ? 11 : 8}
+              fill={`url(#heat-${h.severity === "critical" ? "crit" : h.severity === "high" ? "high" : "mod"})`}
+            />
+          ))}
+        </svg>
+
+        {/* Radar sweep — centered on Keonjhar town */}
+        <div className="absolute pointer-events-none" style={{ left: "50%", top: "50%", width: 360, height: 360, transform: "translate(-50%, -50%)" }}>
+          <div className="absolute inset-0 rounded-full border border-primary/15" />
+          <div className="absolute inset-[12%] rounded-full border border-primary/12" />
+          <div className="absolute inset-[28%] rounded-full border border-primary/10" />
+          <div className="absolute inset-[44%] rounded-full border border-primary/8" />
+          <div className="absolute inset-0 radar-sweep" style={{
+            background: "conic-gradient(from 0deg, transparent 0deg, oklch(0.82 0.16 200 / 22%) 35deg, transparent 60deg)",
+            borderRadius: "50%",
+            maskImage: "radial-gradient(circle, black 30%, transparent 70%)",
+            WebkitMaskImage: "radial-gradient(circle, black 30%, transparent 70%)",
+          }} />
+        </div>
+
+        {/* Gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/30 to-transparent pointer-events-none" />
+
+        {/* Floating live stats — top left */}
+        <div className="absolute top-4 left-4 flex flex-col gap-1.5">
+          <div className="px-3 py-2 rounded-md bg-background/80 backdrop-blur border border-border min-w-[140px]">
+            <p className="text-[9px] font-mono uppercase tracking-[0.18em] text-muted-foreground inline-flex items-center gap-1">
+              <Crosshair className="size-2.5 text-primary" /> Live Scan
+            </p>
+            <p className="font-display text-lg font-semibold mt-0.5">
+              13 <span className="text-[10px] text-muted-foreground font-mono">blocks</span>
+            </p>
+            <p className="text-[10px] font-mono text-muted-foreground">2,141 villages indexed</p>
+          </div>
+          <div className="px-3 py-2 rounded-md bg-background/80 backdrop-blur border border-border">
+            <p className="text-[9px] font-mono uppercase tracking-[0.18em] text-danger inline-flex items-center gap-1">
+              <Radio className="size-2.5" /> Critical zones
+            </p>
+            <p className="font-display text-lg font-semibold mt-0.5 text-danger">1 <span className="text-[10px] text-muted-foreground font-mono">Barbil</span></p>
+          </div>
+        </div>
+
+        {/* Legend — top right */}
+        <div className="absolute top-4 right-4 px-3 py-2 rounded-md bg-background/80 backdrop-blur border border-border">
+          <p className="text-[9px] font-mono uppercase tracking-[0.18em] text-muted-foreground mb-1.5">Intensity</p>
+          <div className="flex items-center gap-1.5 text-[10px] font-mono">
+            <span className="size-2 rounded-full" style={{ background: "var(--danger)", boxShadow: "0 0 8px var(--danger)" }} /> Critical
+            <span className="size-2 rounded-full ml-2" style={{ background: "var(--saffron)", boxShadow: "0 0 8px var(--saffron)" }} /> High
+            <span className="size-2 rounded-full ml-2" style={{ background: "var(--cyber)", boxShadow: "0 0 8px var(--cyber-glow)" }} /> Moderate
+          </div>
+          <div className="mt-1.5 pt-1.5 border-t border-border/60 flex items-center gap-3 text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full border border-accent" /> Direct 0-5km</span>
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full border border-primary border-dashed" /> Buffer 5-10km</span>
+          </div>
+        </div>
+
+        {/* Hotspots */}
+        {hotspots.map((h, i) => {
+          const color = severityColor[h.severity];
+          return (
+            <Link
+              to="/map"
+              key={i}
+              className="absolute -translate-x-1/2 -translate-y-1/2 group focus-visible:outline-none"
+              style={{ left: `${h.x}%`, top: `${h.y}%` }}
+              aria-label={`${h.label} hotspot`}
+            >
+              {/* expanding ring */}
+              <span className="absolute inset-0 -m-3 size-9 rounded-full ring-expand" style={{ border: `1.5px solid ${color}`, opacity: 0.7 }} />
+              {/* core dot */}
+              <span className="relative block size-3.5 rounded-full"
+                style={{ background: color, boxShadow: `0 0 0 5px color-mix(in oklab, ${color} 18%, transparent), 0 0 14px ${color}` }} />
+              {/* always-on label */}
+              <span className="absolute left-5 top-1/2 -translate-y-1/2 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-mono bg-background/85 border border-border text-foreground/90 backdrop-blur-sm">
+                {h.label}
+              </span>
+              {/* hover detail card */}
+              <div className="absolute left-5 top-5 z-10 min-w-[180px] px-3 py-2 rounded-md bg-background/95 backdrop-blur border border-border shadow-lg opacity-0 -translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition pointer-events-none">
+                <div className="flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-border/60">
+                  <span className="text-xs font-semibold inline-flex items-center gap-1.5"><MapPin className="size-3 text-primary" />{h.label}</span>
+                  <span className="text-[9px] font-mono uppercase tracking-widest px-1.5 py-0.5 rounded"
+                    style={{ background: `color-mix(in oklab, ${color} 18%, transparent)`, color }}>
+                    {h.severity}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-[10px] font-mono">
+                  <div>
+                    <p className="text-muted-foreground uppercase tracking-widest text-[8px]">Fund</p>
+                    <p className="font-semibold text-foreground">₹{h.fund}<span className="text-muted-foreground"> Cr</span></p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground uppercase tracking-widest text-[8px]">Projects</p>
+                    <p className="font-semibold text-foreground">{h.projects}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground uppercase tracking-widest text-[8px]">Reach</p>
+                    <p className="font-semibold text-foreground">{h.beneficiaries}</p>
+                  </div>
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+
+        {/* Bottom strip — block cards */}
+        <div className="absolute bottom-3 left-3 right-3 flex gap-2 overflow-x-auto pb-1">
+          {blocks.map((b) => {
+            const max = Math.max(...blocks.map(x => x.fund));
+            const pct = Math.round((b.fund / max) * 100);
+            return (
+              <Link
+                to="/map"
+                key={b.name}
+                className="shrink-0 min-w-[120px] px-3 py-2 rounded-md bg-background/80 backdrop-blur border border-border hover:border-primary/50 transition group"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground truncate">{b.name}</p>
+                  <ArrowUpRight className="size-3 text-muted-foreground group-hover:text-primary transition" />
+                </div>
+                <p className="text-sm font-semibold mt-0.5">₹{b.fund} <span className="text-[9px] text-muted-foreground font-mono">Cr · {b.projects} prj</span></p>
+                <div className="mt-1.5 h-1 rounded-full bg-muted/50 overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--gradient-cyber)" }} />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Overview() {
   return (
