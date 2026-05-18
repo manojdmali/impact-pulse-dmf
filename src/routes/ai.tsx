@@ -168,6 +168,149 @@ function generateReply(q: string): Msg {
   };
 }
 
+function formatBold(s: string) {
+  const escaped = s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!));
+  return escaped.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-foreground">$1</strong>');
+}
+
+function ThinkingBubble() {
+  return (
+    <div className="flex gap-3 fade-up">
+      <div className="size-8 rounded-full grid place-items-center shrink-0" style={{ background: "var(--gradient-cyber)" }}>
+        <Bot className="size-4 text-primary-foreground" />
+      </div>
+      <div className="bg-muted/60 border border-border rounded-xl rounded-tl-sm px-4 py-3 inline-flex items-center gap-2.5">
+        <span className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">Analyzing</span>
+        <span className="flex gap-1">
+          <span className="size-1.5 rounded-full bg-primary typing-dot" style={{ animationDelay: "0s" }} />
+          <span className="size-1.5 rounded-full bg-primary typing-dot" style={{ animationDelay: "0.2s" }} />
+          <span className="size-1.5 rounded-full bg-primary typing-dot" style={{ animationDelay: "0.4s" }} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ResponseCard({ meta }: { meta: NonNullable<Msg["meta"]> }) {
+  const tooltipStyle = {
+    background: "var(--panel)", border: "1px solid var(--border)",
+    borderRadius: 8, fontSize: 11, color: "var(--foreground)",
+  };
+  return (
+    <div className="mt-2 panel p-3.5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          {meta.kind === "report" && <FileText className="size-3.5 text-primary shrink-0" />}
+          {meta.kind === "chart" && <BarChart3 className="size-3.5 text-primary shrink-0" />}
+          {meta.kind === "alert" && <AlertTriangle className="size-3.5 text-warning shrink-0" />}
+          <p className="text-[10px] font-mono tracking-widest uppercase text-muted-foreground truncate">{meta.title}</p>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button onClick={() => navigator.clipboard.writeText(meta.title || "")} title="Copy"
+            className="size-7 grid place-items-center rounded text-muted-foreground hover:text-primary hover:bg-muted transition">
+            <Copy className="size-3" />
+          </button>
+          <button title="Share"
+            onClick={() => { navigator.share?.({ title: meta.title, text: meta.title }).catch(() => {}); }}
+            className="size-7 grid place-items-center rounded text-muted-foreground hover:text-primary hover:bg-muted transition">
+            <Share2 className="size-3" />
+          </button>
+          {(meta.kind === "report" || meta.reportLink) && (
+            <button className="text-[10px] font-semibold px-2 py-1 rounded text-primary-foreground inline-flex items-center gap-1"
+              style={{ background: "var(--gradient-cyber)" }}>
+              <Download className="size-3" /> PDF
+            </button>
+          )}
+        </div>
+      </div>
+
+      {meta.kpis && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {meta.kpis.map((k) => (
+            <div key={k.label} className="bg-background/60 border border-border rounded-md px-2.5 py-2">
+              <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">{k.label}</p>
+              <p className="text-base font-display font-semibold mt-0.5 leading-tight">{k.value}</p>
+              {k.delta && <p className="text-[10px] text-success font-mono mt-0.5">{k.delta}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {meta.chart && (
+        <div className="h-44 -mx-1">
+          <ResponsiveContainer width="100%" height="100%">
+            {meta.chart.type === "bar" ? (
+              <BarChart data={meta.chart.data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={28} />
+                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "color-mix(in oklab, var(--primary) 8%, transparent)" }} />
+                <Bar dataKey="value" fill="var(--primary)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            ) : (
+              <AreaChart data={meta.chart.data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="ai-area" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.45} />
+                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={28} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Area type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2} fill="url(#ai-area)" />
+              </AreaChart>
+            )}
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      {meta.table && (
+        <div className="overflow-x-auto rounded-md border border-border">
+          <table className="w-full text-xs">
+            <thead className="bg-muted/50">
+              <tr>
+                {meta.table.columns.map((c) => (
+                  <th key={c} className="text-left px-2.5 py-1.5 font-mono uppercase tracking-wider text-[9px] text-muted-foreground">{c}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {meta.table.rows.map((row, i) => (
+                <tr key={i} className="border-t border-border hover:bg-muted/30 transition">
+                  {row.map((cell, j) => (
+                    <td key={j} className="px-2.5 py-1.5 font-mono">{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {meta.rows && !meta.kpis && (
+        <div className="grid grid-cols-2 gap-2">
+          {meta.rows.map((r) => (
+            <div key={r.label} className="bg-background/60 border border-border rounded-md px-2.5 py-2">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{r.label}</p>
+              <p className="text-sm font-semibold mt-0.5">{r.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {meta.reportLink && (
+        <a href={meta.reportLink}
+          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:underline">
+          View detailed report <ExternalLink className="size-3" />
+        </a>
+      )}
+    </div>
+  );
+}
+
+
 function AiAssistant() {
   const { q } = Route.useSearch();
   const [messages, setMessages] = useState<Msg[]>([
@@ -382,148 +525,6 @@ function AiAssistant() {
           </div>
         </div>
       </section>
-    </div>
-  );
-}
-
-function formatBold(s: string) {
-  const escaped = s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]!));
-  return escaped.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-foreground">$1</strong>');
-}
-
-function ThinkingBubble() {
-  return (
-    <div className="flex gap-3 fade-up">
-      <div className="size-8 rounded-full grid place-items-center shrink-0" style={{ background: "var(--gradient-cyber)" }}>
-        <Bot className="size-4 text-primary-foreground" />
-      </div>
-      <div className="bg-muted/60 border border-border rounded-xl rounded-tl-sm px-4 py-3 inline-flex items-center gap-2.5">
-        <span className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">Analyzing</span>
-        <span className="flex gap-1">
-          <span className="size-1.5 rounded-full bg-primary typing-dot" style={{ animationDelay: "0s" }} />
-          <span className="size-1.5 rounded-full bg-primary typing-dot" style={{ animationDelay: "0.2s" }} />
-          <span className="size-1.5 rounded-full bg-primary typing-dot" style={{ animationDelay: "0.4s" }} />
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function ResponseCard({ meta }: { meta: NonNullable<Msg["meta"]> }) {
-  const tooltipStyle = {
-    background: "var(--panel)", border: "1px solid var(--border)",
-    borderRadius: 8, fontSize: 11, color: "var(--foreground)",
-  };
-  return (
-    <div className="mt-2 panel p-3.5 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          {meta.kind === "report" && <FileText className="size-3.5 text-primary shrink-0" />}
-          {meta.kind === "chart" && <BarChart3 className="size-3.5 text-primary shrink-0" />}
-          {meta.kind === "alert" && <AlertTriangle className="size-3.5 text-warning shrink-0" />}
-          <p className="text-[10px] font-mono tracking-widest uppercase text-muted-foreground truncate">{meta.title}</p>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button onClick={() => navigator.clipboard.writeText(meta.title || "")} title="Copy"
-            className="size-7 grid place-items-center rounded text-muted-foreground hover:text-primary hover:bg-muted transition">
-            <Copy className="size-3" />
-          </button>
-          <button title="Share"
-            onClick={() => { navigator.share?.({ title: meta.title, text: meta.title }).catch(() => {}); }}
-            className="size-7 grid place-items-center rounded text-muted-foreground hover:text-primary hover:bg-muted transition">
-            <Share2 className="size-3" />
-          </button>
-          {(meta.kind === "report" || meta.reportLink) && (
-            <button className="text-[10px] font-semibold px-2 py-1 rounded text-primary-foreground inline-flex items-center gap-1"
-              style={{ background: "var(--gradient-cyber)" }}>
-              <Download className="size-3" /> PDF
-            </button>
-          )}
-        </div>
-      </div>
-
-      {meta.kpis && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {meta.kpis.map((k) => (
-            <div key={k.label} className="bg-background/60 border border-border rounded-md px-2.5 py-2">
-              <p className="text-[9px] font-mono uppercase tracking-wider text-muted-foreground">{k.label}</p>
-              <p className="text-base font-display font-semibold mt-0.5 leading-tight">{k.value}</p>
-              {k.delta && <p className="text-[10px] text-success font-mono mt-0.5">{k.delta}</p>}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {meta.chart && (
-        <div className="h-44 -mx-1">
-          <ResponsiveContainer width="100%" height="100%">
-            {meta.chart.type === "bar" ? (
-              <BarChart data={meta.chart.data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={28} />
-                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "color-mix(in oklab, var(--primary) 8%, transparent)" }} />
-                <Bar dataKey="value" fill="var(--primary)" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            ) : (
-              <AreaChart data={meta.chart.data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="ai-area" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={28} />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Area type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2} fill="url(#ai-area)" />
-              </AreaChart>
-            )}
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      {meta.table && (
-        <div className="overflow-x-auto rounded-md border border-border">
-          <table className="w-full text-xs">
-            <thead className="bg-muted/50">
-              <tr>
-                {meta.table.columns.map((c) => (
-                  <th key={c} className="text-left px-2.5 py-1.5 font-mono uppercase tracking-wider text-[9px] text-muted-foreground">{c}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {meta.table.rows.map((row, i) => (
-                <tr key={i} className="border-t border-border hover:bg-muted/30 transition">
-                  {row.map((cell, j) => (
-                    <td key={j} className="px-2.5 py-1.5 font-mono">{cell}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {meta.rows && !meta.kpis && (
-        <div className="grid grid-cols-2 gap-2">
-          {meta.rows.map((r) => (
-            <div key={r.label} className="bg-background/60 border border-border rounded-md px-2.5 py-2">
-              <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{r.label}</p>
-              <p className="text-sm font-semibold mt-0.5">{r.value}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {meta.reportLink && (
-        <a href={meta.reportLink}
-          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary hover:underline">
-          View detailed report <ExternalLink className="size-3" />
-        </a>
-      )}
     </div>
   );
 }
