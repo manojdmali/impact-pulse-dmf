@@ -5,7 +5,7 @@ import {
   HeartPulse, ShieldCheck, Sparkles, Search, Bell, ChevronRight, Activity,
   Sun, Moon, FileBarChart, MessageSquare, Mic, ArrowRight, Bot,
   MapPinned, Calendar, Layers, Filter, Share2, Download,
-  PanelLeftClose, PanelLeftOpen, Settings, LifeBuoy, LogOut, Pin,
+  PanelLeftClose, PanelLeftOpen, Settings,
 } from "lucide-react";
 
 type NavItem = {
