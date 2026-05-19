@@ -5,18 +5,43 @@ import {
   HeartPulse, ShieldCheck, Sparkles, Search, Bell, ChevronRight, Activity,
   Sun, Moon, FileBarChart, MessageSquare, Mic, ArrowRight, Bot,
   MapPinned, Calendar, Layers, Filter, Share2, Download,
+  PanelLeftClose, PanelLeftOpen, Settings, LifeBuoy, LogOut, Pin,
 } from "lucide-react";
 
-const nav = [
-  { to: "/", label: "Overview", icon: LayoutDashboard },
-  { to: "/ai", label: "AI Search & Reports", icon: Bot, highlight: true },
-  { to: "/projects", label: "Projects", icon: FolderKanban },
-  { to: "/finance", label: "Finance", icon: Wallet },
-  { to: "/schedule", label: "Schedule", icon: GanttChartSquare },
-  { to: "/map", label: "Geo-Spatial", icon: MapIcon },
-  { to: "/impact", label: "Impact", icon: HeartPulse },
-  { to: "/compliance", label: "Compliance", icon: ShieldCheck },
-] as const;
+type NavItem = {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  highlight?: boolean;
+  badge?: string;
+  badgeTone?: "primary" | "accent" | "danger" | "success";
+};
+
+const navGroups: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Intelligence",
+    items: [
+      { to: "/", label: "Overview", icon: LayoutDashboard },
+      { to: "/ai", label: "AI Search & Reports", icon: Bot, highlight: true, badge: "AI", badgeTone: "accent" },
+    ],
+  },
+  {
+    label: "Operations",
+    items: [
+      { to: "/projects", label: "Projects", icon: FolderKanban, badge: "1.4k", badgeTone: "primary" },
+      { to: "/finance", label: "Finance", icon: Wallet },
+      { to: "/schedule", label: "Schedule", icon: GanttChartSquare },
+    ],
+  },
+  {
+    label: "Insights",
+    items: [
+      { to: "/map", label: "Geo-Spatial", icon: MapIcon },
+      { to: "/impact", label: "Impact", icon: HeartPulse },
+      { to: "/compliance", label: "Compliance", icon: ShieldCheck, badge: "4", badgeTone: "danger" },
+    ],
+  },
+];
 
 const tickers = [
   "ROYALTY INFLOW ₹81.4 Cr · MAR 2025",
@@ -70,6 +95,21 @@ export function AppShell() {
   const [fy, setFy] = useState(FY_OPTIONS[0]);
   const [sector, setSector] = useState(SECTOR_OPTIONS[0]);
   const [status, setStatus] = useState(STATUS_OPTIONS[0]);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("dmf-sidebar");
+      if (saved === "collapsed") setCollapsed(true);
+    } catch {}
+  }, []);
+  const toggleSidebar = () => {
+    setCollapsed((c) => {
+      const next = !c;
+      try { localStorage.setItem("dmf-sidebar", next ? "collapsed" : "open"); } catch {}
+      return next;
+    });
+  };
 
   const submitSearch = (q?: string) => {
     const value = (q ?? query).trim();
@@ -80,71 +120,117 @@ export function AppShell() {
   return (
     <div className="min-h-screen flex w-full">
       {/* Sidebar */}
-      <aside className="w-64 shrink-0 border-r border-border bg-panel flex flex-col">
+      <aside
+        data-collapsed={collapsed}
+        className={`${collapsed ? "w-[68px]" : "w-64"} shrink-0 border-r border-border bg-panel flex flex-col sticky top-0 h-screen transition-[width] duration-300 ease-out relative z-20`}
+      >
         {/* Brand strip — Odisha Gov */}
-        <div className="px-4 py-3.5 border-b border-border">
-          <div className="flex items-center gap-3">
-            <div className="size-10 rounded-md flex items-center justify-center font-display font-bold text-lg shadow-sm"
-              style={{ background: "var(--gradient-saffron)", color: "var(--accent-foreground)" }}>
+        <div className={`px-3 py-3.5 border-b border-border ${collapsed ? "px-2" : ""}`}>
+          <div className={`flex items-center gap-3 ${collapsed ? "justify-center" : ""}`}>
+            <Link to="/" className="size-10 rounded-md flex items-center justify-center font-display font-bold text-lg shadow-sm shrink-0 hover:scale-105 transition"
+              style={{ background: "var(--gradient-saffron)", color: "var(--accent-foreground)" }}
+              title="DMF Command · Govt of Odisha"
+            >
               ଓ
-            </div>
-            <div className="leading-tight">
-              <p className="font-display font-semibold text-sm">DMF Command</p>
-              <p className="text-[10px] font-mono text-muted-foreground tracking-[0.18em] uppercase">Govt · Odisha</p>
-            </div>
+            </Link>
+            {!collapsed && (
+              <div className="leading-tight min-w-0 flex-1">
+                <p className="font-display font-semibold text-sm truncate">DMF Command</p>
+                <p className="text-[10px] font-mono text-muted-foreground tracking-[0.18em] uppercase">Govt · Odisha</p>
+              </div>
+            )}
           </div>
-          <div className="mt-3 flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-success pulse-dot" />
-            Live · FY 2024-25
-          </div>
+          {!collapsed && (
+            <div className="mt-3 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+                <span className="size-1.5 rounded-full bg-success pulse-dot" />
+                Live · FY 2024-25
+              </div>
+              <span className="text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary">v2.1</span>
+            </div>
+          )}
         </div>
 
-        <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-          <p className="px-3 pb-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground/70">Monitoring</p>
-          {nav.map((item) => {
-            const Icon = item.icon;
-            const active = path === item.to;
-            const isHighlight = "highlight" in item && item.highlight;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`group flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors relative ${
-                  active
-                    ? "bg-primary/10 text-primary font-medium"
-                    : isHighlight
-                      ? "text-foreground hover:bg-accent/15"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                }`}
-              >
-                {active && (
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-primary" />
-                )}
-                <Icon className={`size-4 ${isHighlight && !active ? "text-accent" : ""}`} />
-                <span>{item.label}</span>
-                {isHighlight && !active && (
-                  <span className="ml-auto text-[9px] font-bold font-mono px-1.5 py-0.5 rounded bg-accent/20 text-accent">AI</span>
-                )}
-                {active && <ChevronRight className="size-3.5 ml-auto" />}
-              </Link>
-            );
-          })}
+        <nav className={`flex-1 ${collapsed ? "px-2" : "px-2"} py-3 overflow-y-auto overflow-x-hidden`}>
+          {navGroups.map((group, gi) => (
+            <div key={group.label} className={gi > 0 ? "mt-4" : ""}>
+              {collapsed ? (
+                <div className="mx-2 my-2 h-px bg-border/70" />
+              ) : (
+                <p className="px-3 pb-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-muted-foreground/70">
+                  {group.label}
+                </p>
+              )}
+              <div className="space-y-0.5">
+                {group.items.map((item) => (
+                  <NavLink key={item.to} item={item} active={path === item.to} collapsed={collapsed} />
+                ))}
+              </div>
+            </div>
+          ))}
         </nav>
 
-        <div className="m-3 panel-glow p-3.5">
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="size-3.5 text-primary" />
-            <p className="text-[10px] font-mono tracking-[0.18em] uppercase text-primary font-semibold">AI Co-Pilot</p>
+        {/* AI Co-Pilot card */}
+        {!collapsed ? (
+          <div className="m-3 panel-glow p-3.5">
+            <div className="flex items-center gap-2 mb-2">
+              <Sparkles className="size-3.5 text-primary" />
+              <p className="text-[10px] font-mono tracking-[0.18em] uppercase text-primary font-semibold">AI Co-Pilot</p>
+              <span className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded bg-danger/15 text-danger font-semibold">4 NEW</span>
+            </div>
+            <p className="text-xs text-foreground/80 leading-relaxed">
+              4 anomalies detected this week. Open the AI assistant for analysis &amp; report generation.
+            </p>
+            <button
+              onClick={() => navigate({ to: "/ai" })}
+              className="mt-3 w-full text-xs font-semibold px-2.5 py-2 rounded-md text-primary-foreground hover:opacity-90 transition inline-flex items-center justify-center gap-1.5"
+              style={{ background: "var(--gradient-cyber)" }}
+            >
+              <MessageSquare className="size-3.5" /> Open Assistant
+            </button>
           </div>
-          <p className="text-xs text-foreground/80 leading-relaxed">
-            4 anomalies detected this week. Open the AI assistant for analysis & report generation.
-          </p>
+        ) : (
           <button
             onClick={() => navigate({ to: "/ai" })}
-            className="mt-3 w-full text-xs font-semibold px-2.5 py-2 rounded-md text-primary-foreground hover:opacity-90 transition inline-flex items-center justify-center gap-1.5"
+            title="AI Co-Pilot"
+            className="mx-auto my-3 size-10 rounded-md grid place-items-center text-primary-foreground hover:opacity-90 transition relative"
             style={{ background: "var(--gradient-cyber)" }}
           >
-            <MessageSquare className="size-3.5" /> Open Assistant
+            <Sparkles className="size-4" />
+            <span className="absolute -top-1 -right-1 size-2 rounded-full bg-danger ring-2 ring-panel" />
+          </button>
+        )}
+
+        {/* Footer — user + utility */}
+        <div className="border-t border-border p-2 space-y-1">
+          {!collapsed ? (
+            <div className="flex items-center gap-2.5 px-2 py-2 rounded-md hover:bg-muted transition cursor-pointer">
+              <div className="size-8 rounded-full grid place-items-center text-[11px] font-bold text-primary-foreground shrink-0"
+                style={{ background: "var(--gradient-cyber)" }}>
+                AS
+              </div>
+              <div className="text-xs leading-tight min-w-0 flex-1">
+                <p className="font-semibold truncate">A. Singh, IAS</p>
+                <p className="text-muted-foreground text-[10px] truncate">District Collector</p>
+              </div>
+              <Settings className="size-3.5 text-muted-foreground" />
+            </div>
+          ) : (
+            <button
+              title="A. Singh, IAS · District Collector"
+              className="mx-auto block size-9 rounded-full grid place-items-center text-[11px] font-bold text-primary-foreground"
+              style={{ background: "var(--gradient-cyber)" }}
+            >
+              AS
+            </button>
+          )}
+
+          <button
+            onClick={toggleSidebar}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={`w-full inline-flex items-center gap-2 px-2.5 py-2 rounded-md text-[11px] font-mono uppercase tracking-wider text-muted-foreground hover:text-foreground hover:bg-muted transition ${collapsed ? "justify-center" : ""}`}
+          >
+            {collapsed ? <PanelLeftOpen className="size-4" /> : (<><PanelLeftClose className="size-4" /> <span>Collapse</span></>)}
           </button>
         </div>
       </aside>
@@ -294,6 +380,51 @@ export function AppShell() {
 }
 
 export { ArrowRight };
+
+function NavLink({ item, active, collapsed }: { item: NavItem; active: boolean; collapsed: boolean }) {
+  const Icon = item.icon;
+  const isHighlight = !!item.highlight;
+  const toneClass: Record<NonNullable<NavItem["badgeTone"]>, string> = {
+    primary: "bg-primary/15 text-primary",
+    accent: "bg-accent/20 text-accent",
+    danger: "bg-danger/15 text-danger",
+    success: "bg-success/15 text-success",
+  };
+  return (
+    <Link
+      to={item.to}
+      title={collapsed ? item.label : undefined}
+      className={`group relative flex items-center ${collapsed ? "justify-center px-0" : "gap-3 px-3"} h-10 rounded-md text-sm transition-colors ${
+        active
+          ? "bg-primary/10 text-primary font-medium"
+          : isHighlight
+            ? "text-foreground hover:bg-accent/12"
+            : "text-muted-foreground hover:text-foreground hover:bg-muted"
+      }`}
+    >
+      {active && (
+        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-primary" />
+      )}
+      <Icon className={`size-4 shrink-0 ${isHighlight && !active ? "text-accent" : ""}`} />
+      {!collapsed && (
+        <>
+          <span className="truncate">{item.label}</span>
+          {item.badge && (
+            <span className={`ml-auto text-[9px] font-bold font-mono px-1.5 py-0.5 rounded ${toneClass[item.badgeTone ?? "primary"]}`}>
+              {item.badge}
+            </span>
+          )}
+          {!item.badge && active && <ChevronRight className="size-3.5 ml-auto" />}
+        </>
+      )}
+      {collapsed && item.badge && (
+        <span className={`absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full text-[8px] font-bold font-mono grid place-items-center ${toneClass[item.badgeTone ?? "primary"]}`}>
+          {item.badge}
+        </span>
+      )}
+    </Link>
+  );
+}
 
 function FilterSelect({
   icon: Icon, value, onChange, options, label,
